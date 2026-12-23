@@ -53,6 +53,8 @@ async function newPage(from = context) {
   return page
 }
 const shot = async (page, name) => { if (args.shots) await page.screenshot({ path: join(args.shots, `${name}.png`), fullPage: true }) }
+/** How many there are, once the first has appeared. What must not be there is counted without waiting. */
+const count = async (what, expected = true) => { if (expected) await what.first().waitFor({ timeout: 10000 }).catch(() => {}); return what.count() }
 const settled = async (page) => { await page.waitForLoadState('networkidle', { timeout: 4000 }).catch(() => {}); await page.waitForTimeout(350) }
 const textOf = async (page) => (await page.locator('main').innerText()).replace(/\s+/g, ' ')
 const file = (name) => join(args.data, name)
@@ -150,7 +152,7 @@ async function accounts() {
   for (const role of ['Analyst', 'Viewer', 'Developer']) people[role] = await invite(admin, role)
   await admin.goto(`${args.url}/people`)
   await admin.getByText(people.Developer.email).waitFor()
-  check(await admin.getByRole('list', { name: 'People' }).getByRole('listitem').count() === 4, 'the admin sees everyone who joined')
+  check(await count(admin.getByRole('list', { name: 'People' }).getByRole('listitem')) === 4, 'the admin sees everyone who joined')
   await settled(admin)
   await shot(admin, '00-people')
   await own.close()
@@ -218,7 +220,7 @@ async function journey(page) {
       check(/How they were tested/.test(body) && /Know before you use them/.test(body), 'model tab says how it was tested and what to know first')
     }
     if (tab === 'data') check(body.includes('120') && body.includes('18'), 'quality tab shows merged and held-back rows')
-    if (tab === 'insights') check(await page.locator('main svg.marks').count() > 0, 'charts are drawn')
+    if (tab === 'insights') check(await count(page.locator('main svg.marks')) > 0, 'charts are drawn')
     if (tab === 'downloads') {
       const name = await downloadModel(page, run)
       check(body.includes(name), `the page lists the downloaded file as ${name}`)
@@ -306,7 +308,7 @@ async function unknownFile({ project }) {
   await settled(page)
   await shot(page, '16-no-model')
   check(/No model was asked for/.test(await textOf(page)), 'its model page says that no model was asked for')
-  check(await page.getByRole('link', { name: 'See what this data can predict' }).count() === 1, 'its model page leads to what the data can predict')
+  check(await count(page.getByRole('link', { name: 'See what this data can predict' })) === 1, 'its model page leads to what the data can predict')
 }
 
 /** Keep a result for the organization, then fix this run's plan as a workflow. */
@@ -357,7 +359,7 @@ async function otherPeople({ run }) {
       await page.goto(`${args.url}/${path}`)
       await settled(page)
       await shot(page, `20-${who.toLowerCase()}-${path}`)
-      check(await page.locator('main h1').count() === 1 && !/Your role cannot/.test(await textOf(page)), `${path} opens for the ${who.toLowerCase()}`)
+      check(await count(page.locator('main h1')) === 1 && !/Your role cannot/.test(await textOf(page)), `${path} opens for the ${who.toLowerCase()}`)
     }
     await page.goto(args.url)
     await page.getByRole('button', { name: 'Sign out' }).first().click()
@@ -386,12 +388,12 @@ async function whoSetsUp() {
       await page.goto(`${args.url}/${path}`)
       await settled(page)
       await shot(page, `22-${who.toLowerCase()}-${path}`)
-      check(await page.getByRole(role, { name }).count() > 0 === (who === 'Admin'), `${who}: only admins are offered “${name}”`)
+      check(await count(page.getByRole(role, { name }), who === 'Admin') > 0 === (who === 'Admin'), `${who}: only admins are offered “${name}”`)
     }
     await page.goto(`${args.url}/ask`)
     await page.getByText(/No language model is connected/).first().waitFor()
     await shot(page, `23-${who.toLowerCase()}-ask`)
-    check(await page.getByRole('link', { name: 'Open model settings' }).count() > 0 === (who === 'Admin'), `${who}: without a model, only an admin is sent to its settings`)
+    check(await count(page.getByRole('link', { name: 'Open model settings' }), who === 'Admin') > 0 === (who === 'Admin'), `${who}: without a model, only an admin is sent to its settings`)
     await own.close()
   }
 }
@@ -426,7 +428,7 @@ async function chooseModels() {
   await settled(page)
   await shot(page, '24-model-ideas')
   const goal = page.getByRole('button', { name: /^Choose models for .*needs repair/ })
-  check(await goal.count() === 1, 'the file’s real goal is offered in plain words')
+  check(await count(goal) === 1, 'the file’s real goal is offered in plain words')
   await goal.first().click()
   const pick = (name) => page.getByRole('checkbox', { name: new RegExp(`^${name}`) })
   await pick('Weighted score').check()
@@ -438,14 +440,14 @@ async function chooseModels() {
   const run = await runId(page)
   const working = page.getByRole('list', { name: 'Models being trained' })
   const listed = await working.getByText('Neural network').waitFor({ timeout: 180000 }).then(() => true, () => false) // gone once training ends
-  check(listed && await working.getByText('Weighted score').count() === 1, 'both chosen models are listed while they are trained')
+  check(listed && await count(working.getByText('Weighted score')) === 1, 'both chosen models are listed while they are trained')
   await shot(page, '26-training')
   const verdict = page.getByRole('heading', { name: /better than having no model|No model was good enough|not enough to learn from/ })
   await verdict.waitFor({ timeout: 900000 })
   check(/better than having no model/.test(await verdict.innerText()), 'a model learns what the file holds')
   const card = (name) => page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  for (const name of ['Weighted score', 'Neural network']) check(await card(name).count() === 1, `${name} has a card to compare`)
-  check(await page.getByText('Luna recommends this one').count() === 1, 'one of the models is recommended')
+  for (const name of ['Weighted score', 'Neural network']) check(await count(card(name)) === 1, `${name} has a card to compare`)
+  check(await count(page.getByText('Luna recommends this one')) === 1, 'one of the models is recommended')
   await page.getByRole('button', { name: /^Download / }).first().waitFor({ timeout: 300000 })
   await settled(page)
   await shot(page, '27-models-compared')
@@ -455,7 +457,7 @@ async function chooseModels() {
 
   await page.goto(args.url + ideasAt)
   await page.getByRole('heading', { name: 'Trained before' }).waitFor()
-  check(await page.locator(`main a[href="/runs/${run}/model"]`).count() === 1, 'the trained models are listed under Models')
+  check(await count(page.locator(`main a[href="/runs/${run}/model"]`)) === 1, 'the trained models are listed under Models')
   await fits(page, { 'model ideas': ideasAt, 'compared models': `/runs/${run}/model` })
 }
 
@@ -491,9 +493,9 @@ async function keepFinding({ run }) {
   await page.getByRole('link', { name: 'Report', exact: true }).click()
   await page.waitForURL(/\/dashboards\/[0-9a-f-]{36}\/report$/)
   await page.getByRole('heading', { level: 1, name }).waitFor()
-  for (const part of ['Summary', 'Charts', 'Quality of the data', 'Appendix: how this was worked out']) check(await page.getByRole('heading', { level: 2, name: part }).count() === 1, `the dashboard’s report has the part “${part}”`)
-  check(await page.getByRole('listitem').filter({ hasText: title }).count() > 0, 'the report’s summary says what the chart shows')
-  check(await page.getByRole('button', { name: 'Print or save as PDF' }).isVisible(), 'the report can be printed')
+  for (const part of ['Summary', 'Charts', 'Quality of the data', 'Appendix: how this was worked out']) check(await count(page.getByRole('heading', { level: 2, name: part })) === 1, `the dashboard’s report has the part “${part}”`)
+  check(await count(page.getByRole('listitem').filter({ hasText: title })) > 0, 'the report’s summary says what the chart shows')
+  check(await count(page.getByRole('button', { name: 'Print or save as PDF' })) === 1, 'the report can be printed')
   await settled(page)
   await shot(page, '29-dashboard-report')
   await page.goto(`${args.url}/dashboards`)
@@ -515,7 +517,7 @@ async function timeline({ run }) {
   await choose(page, 'Show the timeline as', 'Table')
   const table = page.getByRole('region', { name: 'Time spent in each step' })
   await table.waitFor()
-  check(await table.getByRole('row').count() > drawn, 'the same steps can be read as a table')
+  check(await count(table.getByRole('row')) > drawn, 'the same steps can be read as a table')
   check(await page.getByRole('link', { name: 'Open this run in Temporal' }).count() === 0, 'an analyst is not sent to Temporal')
 }
 
@@ -531,8 +533,8 @@ async function systemPage(made) {
   await page.getByRole('region', { name: 'The parts of this installation' }).waitFor()
   await settled(page)
   await shot(page, '31-system')
-  for (const part of ['Alerts', 'Parts', 'Work in line', 'Right now', 'Space and updates', 'History', 'Workers', 'Temporal']) check(await page.getByRole('heading', { level: 2, name: part, exact: true }).count() === 1, `System shows “${part}”`)
-  check(await page.getByRole('region', { name: 'The parts of this installation' }).getByRole('row').count() > 3, 'System lists the parts with their state')
+  for (const part of ['Alerts', 'Parts', 'Work in line', 'Right now', 'Space and updates', 'History', 'Workers', 'Temporal']) check(await count(page.getByRole('heading', { level: 2, name: part, exact: true })) === 1, `System shows “${part}”`)
+  check(await count(page.getByRole('region', { name: 'The parts of this installation' }).getByRole('row')) > 3, 'System lists the parts with their state')
 
   const { temporal } = await (await own.request.get(`${args.url}/api/v1/system`)).json()
   const links = page.getByRole('link', { name: 'Open Temporal' })
@@ -618,7 +620,7 @@ async function memory() {
   await saved.first().click()
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('heading', { name: 'Learned from' }).waitFor()
-  check(await sheet.getByRole('link', { name: /\.csv, version \d/ }).count() > 0, 'a memory links to the run it was learned from')
+  check(await count(sheet.getByRole('link', { name: /\.csv, version \d/ })) > 0, 'a memory links to the run it was learned from')
   await shot(page, '36-memory-sheet')
   await sheet.getByRole('button', { name: 'Close', exact: true }).click()
   await page.getByRole('searchbox', { name: 'Search memories by meaning' }).fill(texts[0].slice(0, 80))
@@ -636,7 +638,7 @@ async function fits(page, paths) {
       await shot(page, `w${width}-${name.replaceAll(' ', '-')}`)
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
       check(wide <= 0, `${name} fits ${width}px${wide > 0 ? ` (over by ${wide}px)` : ''}`)
-      check(await page.locator('main h1').count() === 1, `${name} has one page heading at ${width}px`)
+      check(await count(page.locator('main h1')) === 1, `${name} has one page heading at ${width}px`)
     }
   }
 }

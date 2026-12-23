@@ -2,8 +2,15 @@
 
 What was tested, on 23 December 2026, on one Windows computer with Docker Desktop. All data in the tests is made up by the repository's own generator. A result counts only for what the row says.
 
-The full app was built from internal revision `687a45c`. After that only tests, documents, the license and one comment in the code changed.
-## Results
+The full app was built from internal revision `687a45c`. After that, tests, documents, the license, one comment in the code, and the scripts that start and restore the app changed.
+
+## On Linux, for every change
+
+Since 24 December 2026 GitHub repeats most of this on a new Linux computer for each change: [CI](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/ci.yml), [the full app](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/full-app.yml) and [security](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/security.yml). Their pages show the current state. The full app is built there from nothing, started, used in a browser, attacked, interrupted, backed up and restored into an empty installation.
+
+The first runs found a fault that the Windows computer had hidden: with some versions of Docker Compose the start command and the restore ended with an error although the app was running. Both were corrected.
+
+## Results on the Windows computer
 
 | Area | What was exercised | Result |
 |---|---|---|
