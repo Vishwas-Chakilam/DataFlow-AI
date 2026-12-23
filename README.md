@@ -378,7 +378,7 @@ The product was tested as a whole, in a real browser and on real servers. On the
 - It runs on one server. Load with many people, or with many large files, has not been measured.
 - Before production, some steps belong to your own installation, such as separate database accounts, a sandbox for each file job, a penetration test and your own backups.
 
-The [verification record](docs/verification.md) lists every result, what was not tested, and who closes each open point.
+The [verification record](docs/verification.md) lists every result, what was not tested, and who closes each open point. The [roadmap](ROADMAP.md) shows what we would build next.
 
 ## Files it reads
 
@@ -446,7 +446,7 @@ The same checks run on GitHub for every change:
 
 ## Contribute
 
-Issues, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the set-up and the rules the code follows. Good places to begin:
+Issues, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the set-up and the rules the code follows. The [roadmap](ROADMAP.md) lists what could come next, in order, and marks what is good to begin with. For example:
 
 - **Try a language model** with Ask Luna and report what works. Nobody has done this with the current version yet.
 - **Measure** large files or many users.
