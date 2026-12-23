@@ -35,7 +35,7 @@ deep = ["torch>=2.9,<3"]
 # The service that reads other people's servers, so it holds little else.
 connector = ["cryptography>=51,<52", "polars>=2.2,<3", "pymysql==1.2.4", "python-tds==1.17.1", "pyopenssl>=26.5,<27", "pymongo==4.20.3"]
 # The one service that reaches a language model. It holds no data library, so it cannot open a table.
-agent = ["google-adk==2.17.1", "pyyaml>=6,<7", "openai>=2.20,<4", "anthropic>=0.78,<1", "httpx>=0.29,<1", "cryptography>=51,<52"]
+agent = ["google-adk==2.17.1", "pyyaml>=6,<7", "openai>=2.20,<4", "anthropic>=0.78,<3", "httpx>=0.29,<1", "cryptography>=51,<52"]
 dev = ["msvc-runtime>=14.40; sys_platform == 'win32'", "pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.9", "httpx>=0.28", "mypy>=1.13", "import-linter>=2.1", "openpyxl>=3.1"]
 
 [tool.uv]
