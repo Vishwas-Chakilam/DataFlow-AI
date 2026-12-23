@@ -44,6 +44,7 @@ jobs:
         with: {enable-cache: true}
       - run: uv sync --frozen && uv run --no-sync python tests/fixtures/generate.py
       - name: Build and start
+        id: start
         if: matrix.suites != 'oidc' # that test starts a stack of its own on the same port
         run: bash .github/run.sh python3 scripts/luna.py up
       - name: Use it in a browser
@@ -52,6 +53,7 @@ jobs:
           npm ci --prefix apps/web
           bash .github/run.sh node apps/web/e2e/journey.mjs
       - name: End-to-end tests
+        if: ${{ !cancelled() && steps.start.outcome != 'failure' }}
         run: |
           failed=0
           for suite in ${{ matrix.suites }}; do
@@ -59,7 +61,7 @@ jobs:
           done
           exit $failed
       - name: Back up, then restore into an empty stack
-        if: matrix.backup
+        if: ${{ !cancelled() && matrix.backup && steps.start.outcome == 'success' }}
         run: |
           python3 scripts/backup.py create "$RUNNER_TEMP/backup"
           python3 scripts/luna.py down
