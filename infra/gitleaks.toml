@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated or local-only files that are never distributed"
+paths = ['''(^|[\\/])node_modules[\\/]''', '''(^|[\\/])\.venv[\\/]''', '''(^|[\\/])dist[\\/]''', '''infra[\\/]compose[\\/]\.env$''', '''evidence[\\/]raw[\\/]''', '''__pycache__''', '''\.(ruff|pytest)_cache''']

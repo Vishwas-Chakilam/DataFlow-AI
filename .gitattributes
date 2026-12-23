@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.parquet binary
+*.onnx binary
+*.orc binary
+*.avro binary
+*.feather binary
+*.arrows binary
+*.xls binary
+*.xlsx binary

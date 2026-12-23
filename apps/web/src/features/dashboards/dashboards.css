@@ -1,0 +1,5 @@
+.board-tile { display: grid; min-width: 0; }
+.board-tile.full { grid-column: 1 / -1; }
+.board-name { max-width: 420px; }
+.data-date { display: flex; align-items: center; gap: 6px; margin-top: 6px; overflow-wrap: anywhere; }
+.chart-card header .note { margin-top: 10px; }

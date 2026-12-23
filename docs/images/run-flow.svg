@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 230" role="img" aria-label="A run: inspect, plan, clean, explore, train, verify, publish. Each result is saved in PostgreSQL and object storage." font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<rect width="1160" height="230" rx="16" fill="#0b0d12"/>
+<path d="M98.0 108 V144 H1058.0 V108" fill="none" stroke="#2b3345" stroke-width="2"/>
+<path d="M166 75.0 H190" stroke="#46516a" stroke-width="2"/>
+<path d="M326 75.0 H350" stroke="#46516a" stroke-width="2"/>
+<path d="M486 75.0 H510" stroke="#46516a" stroke-width="2"/>
+<path d="M646 75.0 H670" stroke="#46516a" stroke-width="2"/>
+<path d="M806 75.0 H830" stroke="#46516a" stroke-width="2"/>
+<path d="M966 75.0 H990" stroke="#46516a" stroke-width="2"/>
+<rect x="30" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.0001;0.1000;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="98.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Inspect</text><text x="98.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">reads the file</text>
+<rect x="190" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.1200;0.2200;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="258.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Plan</text><text x="258.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">Luna picks steps</text>
+<rect x="350" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.2400;0.3400;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="418.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Clean</text><text x="418.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">repeats, gaps</text>
+<rect x="510" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.3600;0.4600;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="578.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Explore</text><text x="578.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">patterns</text>
+<rect x="670" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.4800;0.5800;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="738.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Train</text><text x="738.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">if you ask</text>
+<rect x="830" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.6000;0.7000;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="898.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Verify</text><text x="898.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">same answers</text>
+<rect x="990" y="42" width="136" height="66" rx="12" fill="#151a24" stroke="#46516a" stroke-width="2"><animate attributeName="stroke" dur="10.0s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;0.7200;0.8200;0.985" values="#46516a;#5b8cff;#2fbf71;#46516a"/></rect>
+<text x="1058.0" y="71" fill="#fff" font-size="17" font-weight="600" text-anchor="middle">Publish</text><text x="1058.0" y="92" fill="#a9b4c8" font-size="13" text-anchor="middle">results</text>
+<circle r="6" cy="144" fill="#5b8cff" cx="98.0"><animate attributeName="cx" dur="10.0s" repeatCount="indefinite" keyTimes="0.0000;0.1000;0.1200;0.2200;0.2400;0.3400;0.3600;0.4600;0.4800;0.5800;0.6000;0.7000;0.7200;1.0000" values="98.0;98.0;258.0;258.0;418.0;418.0;578.0;578.0;738.0;738.0;898.0;898.0;1058.0;1058.0"/></circle>
+<text x="580.0" y="180" fill="#dfe6f3" font-size="15" text-anchor="middle">After every step: the result is checked, then saved once in object storage and PostgreSQL.</text>
+<text x="580.0" y="204" fill="#a9b4c8" font-size="13" text-anchor="middle">If something stops, the run continues from the last saved step.</text></svg>

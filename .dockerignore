@@ -1,0 +1,11 @@
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+.git
+.env
+**/.env
+tests/fixtures/generated
+evidence
+docs

@@ -1,0 +1,15 @@
+.skill-rows > li { align-items: flex-start; }
+.skill-rows > li > .status { margin-top: 6px; }
+.skill-what { max-width: 82ch; margin: 2px 0; overflow-wrap: anywhere; }
+.skill-form { max-width: 820px; margin-top: 20px; }
+.skill-edit { font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.skill-text { max-height: 70vh; overflow: auto; margin-top: 8px; padding: 14px 16px; border-radius: var(--radius-in); background: var(--panel); font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.skill-state { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 14px; }
+.skill-problems { margin-top: 4px; padding-left: 18px; list-style: disc; }
+.skill-end { margin-top: 26px; }
+.plugin-preset { display: contents; }
+@media (max-width: 560px) {
+  .skill-rows > li { flex-wrap: wrap; }
+  .skill-rows .grow { flex-basis: calc(100% - 46px); }
+  .skill-rows > li > .status { margin: 0 auto 0 46px; }
+}

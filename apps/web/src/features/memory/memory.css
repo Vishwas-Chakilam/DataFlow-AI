@@ -1,0 +1,11 @@
+.mem-state { display: grid; gap: 10px; }
+.mem-state:not(:empty) { margin-bottom: 18px; }
+.mem-rows > li { align-items: flex-start; }
+.mem-open { padding: 0; border: 0; background: none; text-align: left; font-weight: 500; overflow-wrap: anywhere; cursor: pointer; }
+.mem-open:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mem-more { margin-top: 18px; }
+.mem-text { font-size: 16px; overflow-wrap: anywhere; }
+.mem-links { display: grid; gap: 6px; margin: 6px 0; }
+.mem-stores { display: grid; gap: 14px; max-width: 720px; margin-top: 14px; }
+.mem-store { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius-in); }
+.mem-statement { padding: 12px 14px; border-radius: var(--radius-in); background: var(--panel); }

@@ -1,0 +1,35 @@
+.ppl-list > li { flex-wrap: wrap; }
+.note + .ppl-list { margin-top: 16px; }
+.ppl-list .grow { flex: 1 1 190px; }
+.ppl-list .tile { font-weight: 500; }
+.ppl-off > .tile, .ppl-off > .grow .title { color: var(--muted); }
+.ppl-controls { display: grid; grid-template-columns: 126px max-content max-content 218px; align-items: center; gap: 4px 16px; font-size: 13px; }
+.ppl-controls .check-row { gap: 7px; }
+.ppl-actions { display: flex; justify-content: flex-end; gap: 2px; }
+.ppl-fixed { display: grid; justify-items: end; text-align: right; }
+.ppl-error { flex-basis: 100%; }
+.ppl-meaning summary { cursor: pointer; font-weight: 500; }
+.ppl-meaning .facts { margin-top: 10px; }
+.ppl-meaning .facts > div { display: contents; }
+
+.ppl-link pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.ppl-invited > header { display: grid; justify-content: start; }
+
+.ppl-roles { display: grid; gap: 2px; }
+.ppl-roles legend { margin-bottom: 4px; }
+.ppl-roles label { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; cursor: pointer; }
+.ppl-roles input { margin: 2px 0 0; width: 16px; height: 16px; flex: none; accent-color: var(--ink); }
+.ppl-roles span { display: grid; }
+
+/* Two rows per person before the names get squeezed. */
+@container main (max-width: 940px) {
+  .ppl-controls { flex-basis: 100%; grid-template-columns: 126px max-content max-content 1fr; padding-left: 46px; }
+}
+@container main (max-width: 640px) {
+  .ppl-controls { grid-template-columns: max-content max-content; gap: 6px 18px; }
+  .ppl-controls select, .ppl-actions { grid-column: 1 / -1; }
+  .ppl-actions { justify-content: flex-start; }
+  .ppl-actions .quiet { margin-left: 4px; }
+  .ppl-actions .quiet:first-child { margin-left: -12px; }
+  .ppl-fixed { flex-basis: 100%; justify-items: start; padding-left: 46px; text-align: left; }
+}

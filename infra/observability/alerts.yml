@@ -1,0 +1,34 @@
+# Starting points for the customer's alerting system. Tune thresholds during the pilot.
+# temporal_* comes from the Temporal SDK and luna_* from DataFlowAI. A collector may add units or change dots to
+# underscores, so compare the names with what yours exports.
+groups:
+  - name: luna
+    rules:
+      - alert: LunaQueueDelay
+        expr: histogram_quantile(0.95, sum by (le, task_queue) (rate(temporal_activity_schedule_to_start_latency_milliseconds_bucket[5m]))) > 60000
+        for: 10m
+        annotations: {owner: platform owner, procedure: "docs/operator/runbook.md#a-worker-is-lost"}
+      - alert: LunaWorkersMissing
+        expr: absent(temporal_worker_start_total{task_queue="luna-train"}) or absent(temporal_worker_start_total{task_queue="luna-ingest"}) or absent(temporal_worker_start_total{task_queue="luna-explore"})
+        for: 2m
+        annotations: {owner: platform owner, procedure: "docs/operator/runbook.md#a-worker-is-lost"}
+      - alert: LunaActivityFailures
+        expr: sum by (activity_type) (rate(temporal_activity_execution_failed_total[15m])) > 0.05
+        for: 15m
+        annotations: {owner: support, procedure: "docs/operator/runbook.md#the-same-file-keeps-failing-inspection"}
+      - alert: LunaPartDown
+        expr: luna_component_up == 0
+        for: 5m
+        annotations: {owner: platform owner, procedure: "docs/operator/runbook.md#a-part-is-not-working"}
+      - alert: LunaNothingMeasured
+        expr: absent(luna_component_up)
+        for: 5m
+        annotations: {owner: platform owner, procedure: "docs/operator/runbook.md#a-part-is-not-working"}
+      - alert: LunaDiskLow
+        expr: luna_storage_disk_free < 5e9
+        for: 10m
+        annotations: {owner: platform owner, procedure: "docs/operator/runbook.md#storage-is-filling-up"}
+      - alert: LunaOldSignatures
+        expr: luna_scanner_signature_age > 7 * 86400
+        for: 1h
+        annotations: {owner: security owner, procedure: "docs/operator/runbook.md#virus-signatures-are-old"}

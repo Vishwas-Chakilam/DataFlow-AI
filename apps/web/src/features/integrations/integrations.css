@@ -1,0 +1,18 @@
+.in-rows > li { align-items: flex-start; flex-wrap: wrap; }
+.in-rows > li > .grow { flex: 1 1 260px; }
+.in-rows .tile { margin-top: 2px; }
+.in-rows .sub { overflow-wrap: anywhere; }
+.in-rows .in-problem { color: var(--problem); }
+.in-rows .note { margin-top: 8px; }
+.in-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.in-form { display: grid; gap: 18px; }
+.in-form details > * + * { margin-top: 12px; }
+.in-form .check-row input { flex: none; }
+.in-columns { display: grid; max-height: 260px; overflow-y: auto; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--radius-in); }
+.in-columns .check-row { overflow-wrap: anywhere; }
+.in-server { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; align-items: end; }
+.in-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.in-form textarea { font-family: var(--mono, monospace); font-size: 12px; }
+@media (max-width: 640px) {
+  .in-rows .in-actions { width: 100%; padding-left: 46px; }
+}

@@ -1,0 +1,73 @@
+# Sign-in test stack: a real identity provider and the API with customer settings, over TLS.
+# tests/e2e/test_oidc.py starts it, generates every certificate and secret into LUNA_OIDC_DIR, and
+# removes it. It shares nothing with the main stack. To connect a real provider, see docs/operator/sign-in.md.
+name: luna-oidc
+
+x-luna: &luna
+  image: luna-oidc/api:local
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:size=32m,mode=1777"]
+  volumes: ["${LUNA_OIDC_DIR:?}/api:/config:ro"]
+  environment:
+    LUNA_ENV: customer
+    LUNA_AUTH_MODE: oidc
+    LUNA_DATABASE_URL: postgresql://luna:${LUNA_OIDC_DB_PASSWORD:?}@postgres:5432/luna
+    LUNA_SIGNING_KEY: ${LUNA_OIDC_SIGNING_KEY:?}
+    LUNA_ALLOWED_HOSTS: localhost
+    LUNA_PUBLIC_URL: https://localhost:7390
+    LUNA_OIDC_ISSUER: https://127.0.0.1:7391/realms/luna
+    LUNA_OIDC_CLIENT_ID: luna
+    LUNA_OIDC_CLIENT_SECRET_FILE: /config/client-secret
+    LUNA_OIDC_ACCESS_FILE: /config/access.json
+    LUNA_OIDC_CA_FILE: /config/ca.pem
+    LUNA_OIDC_LABEL: Continue with the test provider
+    # Not reached by anything this stack tests.
+    LUNA_S3_ENDPOINT: http://unused.invalid
+    LUNA_S3_BUCKET: unused
+    LUNA_S3_ACCESS_KEY: unused
+    LUNA_S3_SECRET_KEY: unused
+    LUNA_TEMPORAL_ADDRESS: unused.invalid:7233
+    LUNA_SCANNER_ADDRESS: unused.invalid:3310
+
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    environment: {POSTGRES_USER: luna, POSTGRES_DB: luna, POSTGRES_PASSWORD: "${LUNA_OIDC_DB_PASSWORD:?}"}
+    tmpfs: ["/var/lib/postgresql/data"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U luna -d luna"], interval: 2s, timeout: 3s, retries: 30}
+
+  identity:
+    image: quay.io/keycloak/keycloak@sha256:357829ec7c4693397533035092ad13b0644bcc95ded311f33a3738c4d9e9bdba  # 26.3.5
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${LUNA_OIDC_ADMIN_PASSWORD:?}
+      KC_HOSTNAME: https://127.0.0.1:7391
+      KC_HTTPS_PORT: "7391"
+      KC_HTTPS_CERTIFICATE_FILE: /certificates/server.pem
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /certificates/server.key
+      JAVA_OPTS_KC_HEAP: -Xms128m -Xmx352m
+    volumes: ["${LUNA_OIDC_DIR:?}/realm:/opt/keycloak/data/import:ro", "${LUNA_OIDC_DIR:?}/certificates:/certificates:ro"]
+    # The API shares this network namespace, so the provider has one address for the browser and for the API.
+    ports: ["127.0.0.1:7390:7390", "127.0.0.1:7391:7391"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 832m
+
+  migrate:
+    <<: *luna
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: api}
+    command: ["python", "-c", "from pathlib import Path; from luna_platform.migrate import apply; print(apply(Path('/app/db/migrations')))"]
+    mem_limit: 128m
+    depends_on: {postgres: {condition: service_healthy}}
+
+  api:
+    <<: *luna
+    command: ["uvicorn", "luna_api.main:app", "--host", "0.0.0.0", "--port", "7390", "--no-access-log", "--ssl-certfile", "/config/server.pem", "--ssl-keyfile", "/config/server.key"]
+    network_mode: service:identity
+    healthcheck: {test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 7390), 3).close()"], interval: 5s, timeout: 5s, retries: 20}
+    mem_limit: 256m
+    depends_on: {migrate: {condition: service_completed_successfully}, identity: {condition: service_started}}

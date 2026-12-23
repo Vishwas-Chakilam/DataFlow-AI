@@ -1,0 +1,111 @@
+.results { container: results / inline-size; }
+.tabs { position: relative; display: flex; gap: 2px; margin: 0 0 24px; overflow-x: auto; border-bottom: 1px solid var(--line); scrollbar-width: none; }
+.tabs a { flex: none; padding: 10px 12px; border-bottom: 2px solid transparent; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current] { color: var(--ink); font-weight: 500; border-bottom-color: var(--ink); }
+.tabs a:focus-visible { outline-offset: -3px; border-radius: var(--radius-s); }
+.results-body > .section:first-child { margin-top: 0; }
+.results .section > header .hint { max-width: none; }
+.results .table-scroll { position: relative; } /* keeps visually hidden header text inside the scroller */
+.results td:not(.num, [colspan]) { min-width: 116px; }
+.results thead th { vertical-align: middle; }
+.results .stack { grid-template-columns: minmax(0, 1fr); }
+.results .hint.block { display: block; font-weight: 400; }
+.results h3:not(:first-child) { margin-top: 14px; }
+
+/* the decision, before anything else */
+.decision.aurora > .aurora-content { display: grid; gap: 12px; max-width: 580px; padding: 34px 32px; }
+.decision h2 { font-size: 26px; letter-spacing: -0.032em; }
+.decision.plain { display: grid; gap: 10px; padding: 26px 28px; border: 1px solid var(--line-strong); border-radius: 16px; }
+.decision .actions { margin-top: 6px; }
+.after-decision { margin-top: 14px; }
+.finding > span:first-child { align-self: flex-start; margin-top: 2px; }
+.finding .link { flex: none; font-size: 13px; }
+
+.row-parts { display: grid; gap: 16px; }
+.row-parts .proportion { height: 10px; }
+.row-parts dl > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.row-parts dt { display: flex; align-items: baseline; min-width: 0; }
+.row-parts dt .swatch { flex: none; }
+.row-parts dt .hint { display: block; }
+.row-parts dd { flex: none; font-variant-numeric: tabular-nums; }
+.row-parts dd .muted { display: inline-block; min-width: 64px; text-align: right; }
+.row-parts .row-total { border-top-color: var(--line-strong); font-weight: 500; }
+.row-parts .row-total .muted { font-weight: 400; }
+
+.cell-value { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gap-bar { display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 128px; }
+.gap-bar .proportion { width: 72px; }
+.by-group { padding: 0 14px; }
+.by-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 6px 32px; margin-top: 8px; }
+.by-group li { display: grid; grid-template-columns: 96px 1fr 96px; align-items: center; gap: 10px; }
+.by-group .num { text-align: right; }
+.fact-pair { display: contents; }
+.detail .facts { padding: 0 14px; }
+
+.more { border-top: 1px solid var(--line); }
+.more:last-child { border-bottom: 1px solid var(--line); }
+.more > summary { padding: 12px 0; font-weight: 500; cursor: pointer; }
+.more > :not(summary) { margin-bottom: 12px; }
+.chart-grid + .more, .files + .more, .section + .more { margin-top: 32px; }
+
+/* charts */
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.chart-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); }
+.chart-card h3 { font-size: 16px; line-height: 1.3; letter-spacing: -0.015em; overflow-wrap: anywhere; }
+.chart-card footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
+.chart-notes { display: grid; gap: 4px; font-size: 13px; overflow-wrap: anywhere; }
+.chart-table { max-height: 320px; overflow-y: auto; }
+.plot { position: relative; min-height: 180px; }
+.plot svg { display: block; max-width: 100%; }
+.plot-tip { position: absolute; z-index: 2; display: grid; max-width: 230px; padding: 8px 11px; border-radius: 9px; background: var(--ink); color: #fff; font-size: 12.5px; pointer-events: none; transform: translateY(-50%); overflow-wrap: anywhere; }
+.segment-rows .num { white-space: nowrap; }
+
+/* model */
+.verdict { display: grid; gap: 10px; }
+.verdict h2 { display: flex; align-items: center; gap: 9px; font-size: 24px; }
+.limits { display: grid; gap: 10px; }
+.limits li { display: flex; gap: 10px; max-width: 78ch; overflow-wrap: anywhere; }
+.limits .icon { margin-top: 2px; color: var(--attention); }
+.limits-note { margin-top: 32px; }
+
+/* files */
+.files > li { align-items: flex-start; }
+.file-actions { display: flex; flex: none; gap: 6px; }
+.files .note { margin-top: 8px; }
+.withheld { display: inline-flex; align-items: center; gap: 6px; flex: 0 1 190px; color: var(--muted); font-size: 13px; }
+
+@container results (max-width: 760px) {
+  .chart-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container results (max-width: 520px) {
+  .decision.aurora > .aurora-content, .decision.plain { padding: 24px 20px; }
+  .chart-card { padding: 16px; }
+  .files > li { flex-wrap: wrap; }
+  .files .grow { flex-basis: calc(100% - 60px); }
+  .file-actions, .withheld { margin-left: 46px; }
+  .file-actions .btn.quiet { order: 1; }
+  .finding { flex-wrap: wrap; }
+  .finding .grow { flex-basis: calc(100% - 40px); }
+  .finding .link { margin-left: 30px; min-height: 30px; }
+  .tabs a { padding: 12px 11px; }
+  .copy-block pre { padding-right: 16px; }
+  .copy-block .btn { position: static; margin: 0 10px 10px; }
+}
+@media (forced-colors: active) {
+  .score-model, .score-baseline, .score-interval, .tabs a[aria-current] { forced-color-adjust: none; }
+}
+
+/* what the data is about */
+.about-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 18px 28px; }
+.about-facts dt { color: var(--muted); font-size: 13px; }
+.about-facts dd { overflow-wrap: anywhere; }
+.about-facts dd:not(.hint) { font-size: 17px; line-height: 1.35; letter-spacing: -0.015em; }
+.chart-card header { display: grid; gap: 6px; }
+.chart-card header .hint { max-width: none; }
+.chart-caution { display: flex; gap: 7px; }
+.chart-caution .icon { flex: none; margin-top: 2px; color: var(--attention); }
+.chart-notes summary { width: fit-content; color: var(--muted); cursor: pointer; }
+.chart-notes details p { margin-top: 6px; }
+.chart-card footer .actions { margin-left: auto; }
+.flip { display: inline-flex; transform: rotate(180deg); }

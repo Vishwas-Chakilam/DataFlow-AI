@@ -1,0 +1,13 @@
+# Optional. Collects traces and metrics from every service inside the backend network.
+#   LUNA_OTEL_URL=http://collector:4318 docker compose -p luna-agent --env-file infra/compose/.env \
+#     -f infra/compose/compose.yml -f infra/observability/compose.observability.yml up -d
+services:
+  collector:
+    image: otel/opentelemetry-collector:latest@sha256:5aa3a4501ec3748a48ec7bc1558ce8803d8250f3f859cd8fbc789f3f771dac83
+    command: ["--config=/etc/otel/collector.yml"]
+    volumes: ["../observability/collector.yml:/etc/otel/collector.yml:ro"]
+    networks: [backend]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m

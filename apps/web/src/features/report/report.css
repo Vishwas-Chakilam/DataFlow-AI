@@ -1,0 +1,28 @@
+/* The text column is as wide as the printed one, so charts drawn on the screen fit the paper. */
+.report { max-width: 744px; padding-left: 32px; padding-right: 32px; }
+.report-bar { margin-bottom: 28px; }
+.report-head { display: grid; gap: 4px; padding-bottom: 18px; border-bottom: 1px solid var(--line-strong); }
+.report-head h1 { margin-bottom: 6px; }
+.report-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.report-list { display: grid; gap: 6px; padding-left: 18px; list-style: disc; overflow-wrap: anywhere; }
+.report-methods { display: grid; gap: 10px; padding-left: 20px; list-style: decimal; font-size: 13px; overflow-wrap: anywhere; }
+.report-appendix { padding-top: 24px; border-top: 1px solid var(--line-strong); }
+@media (max-width: 600px) { .report { padding-left: 18px; padding-right: 18px; } }
+
+@media print {
+  @page { size: A4; margin: 15mm; }
+  html { background: #fff; font-size: 10.5pt; }
+  .side-column, .topbar, .skip, .report-bar { display: none !important; }
+  .app, .app > main { display: block; height: auto; min-height: 0; margin: 0; overflow: visible; border: 0; border-radius: 0; }
+  .app > main, .results { container-type: normal; }
+  .report { max-width: none; padding: 0; }
+  .report .section { margin-top: 26px; }
+  .report h2, .report h3 { break-after: avoid; }
+  .report .chart-card, .report li, .report tr, .report .row-parts, .about-facts > div { break-inside: avoid; }
+  .report .report-appendix { break-before: page; border-top: 0; padding-top: 0; }
+  .plot { min-height: 0; }
+  .plot-tip { display: none; }
+  .table-scroll, .chart-table { overflow: visible; max-height: none; }
+  .proportion, .swatch, .tile { print-color-adjust: exact; }
+  a { text-decoration: none; }
+}

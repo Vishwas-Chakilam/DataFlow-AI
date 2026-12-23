@@ -1,0 +1,125 @@
+[project]
+name = "dataflowai"
+version = "0.1.0"
+description = "Private workspace for autonomous data analysis"
+requires-python = "==3.12.*"
+dependencies = [
+  "pydantic>=2.14,<3",
+  "psycopg[binary,pool]>=3.3,<4",
+  "boto3>=1.45,<2",
+  "temporalio>=1.38,<2",
+  "opentelemetry-sdk>=1.45,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.45,<2",
+]
+
+[dependency-groups]
+api = ["fastapi>=0.168,<1", "uvicorn>=0.58,<1", "httpx>=0.29,<1", "joserfc>=1.8,<2", "cryptography>=51,<52", "pyyaml>=6,<7"]
+worker = [
+  "google-adk==2.17.1",
+  "cryptography>=51,<52",
+  "pyyaml>=6,<7",
+  "polars>=2.2,<3",
+  "scikit-learn>=1.10,<1.11",
+  "threadpoolctl>=3.5,<4",
+  "pandas>=3.1,<4",
+  "skl2onnx>=1.21,<2",
+  "onnx>=1.24,<2",
+  "onnxruntime>=1.32,<2",
+  "duckdb>=1.4,<3",
+  "backports.zstd>=1.9,<2",
+  "python-calamine>=0.10,<0.11",
+  "pyorc>=0.12,<0.13",
+]
+# Only the trainer image installs this. Networks are trained with PyTorch and shipped as plain arrays.
+deep = ["torch>=2.9,<3"]
+# The service that reads other people's servers, so it holds little else.
+connector = ["cryptography>=51,<52", "polars>=2.2,<3", "pymysql==1.2.4", "python-tds==1.17.1", "pyopenssl>=26.5,<27", "pymongo==4.20.3"]
+# The one service that reaches a language model. It holds no data library, so it cannot open a table.
+agent = ["google-adk==2.17.1", "pyyaml>=6,<7", "openai>=2.20,<4", "anthropic>=0.78,<1", "httpx>=0.29,<1", "cryptography>=51,<52"]
+dev = ["msvc-runtime>=14.40; sys_platform == 'win32'", "pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.9", "httpx>=0.28", "mypy>=1.13", "import-linter>=2.1", "openpyxl>=3.1"]
+
+[tool.uv]
+package = false
+default-groups = ["api", "worker", "deep", "connector", "agent", "dev"]
+
+# The CPU build. The default Linux wheel brings several GB of GPU libraries.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["packages", "apps/api", "apps/worker", "tests"]
+testpaths = ["tests/unit", "tests/contract", "tests/replay"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["packages", "apps/api", "apps/worker", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM"]
+ignore = ["E501", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"scripts/**" = ["S"]
+
+[tool.importlinter]
+root_packages = ["luna_domain", "luna_agent", "luna_workflows", "luna_activities", "luna_analysis", "luna_models", "dataflow_model", "luna_connect", "luna_platform", "luna_memory", "luna_abilities", "luna_assistant"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Domain has no SDK or I/O dependencies"
+type = "forbidden"
+source_modules = ["luna_domain"]
+forbidden_modules = ["temporalio", "boto3", "psycopg", "google", "polars", "sklearn", "luna_agent", "luna_workflows", "luna_activities", "luna_analysis", "luna_models", "luna_connect"]
+
+[[tool.importlinter.contracts]]
+name = "Workflows import deterministic contracts only"
+type = "forbidden"
+source_modules = ["luna_workflows"]
+forbidden_modules = ["boto3", "psycopg", "google", "polars", "sklearn", "luna_agent", "luna_activities", "luna_analysis", "luna_models", "luna_connect"]
+
+[[tool.importlinter.contracts]]
+name = "Data code has no credentials, database or orchestration access"
+type = "forbidden"
+source_modules = ["luna_analysis", "luna_models", "dataflow_model"]
+forbidden_modules = ["temporalio", "boto3", "psycopg", "google", "luna_activities", "luna_workflows", "luna_agent"]
+
+[[tool.importlinter.contracts]]
+name = "The code inside a model download uses nothing of the application except the shared field rules"
+type = "forbidden"
+source_modules = ["dataflow_model"]
+forbidden_modules = ["luna_agent", "luna_workflows", "luna_activities", "luna_analysis", "luna_models", "luna_platform", "polars", "pydantic"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Only the connector opens customers' data stores"
+type = "forbidden"
+source_modules = ["luna_domain", "luna_platform", "luna_workflows", "luna_agent", "luna_analysis", "luna_models", "luna_abilities", "luna_assistant"]
+forbidden_modules = ["luna_connect", "pymysql", "pytds", "pymongo"]
+
+[[tool.importlinter.contracts]]
+name = "Only the memory service opens outside vector stores"
+type = "forbidden"
+source_modules = ["luna_domain", "luna_platform", "luna_workflows", "luna_activities", "luna_agent", "luna_analysis", "luna_models", "luna_connect", "luna_abilities", "luna_assistant"]
+forbidden_modules = ["luna_memory"]
+
+[[tool.importlinter.contracts]]
+name = "The service that reaches the model has no way to the data"
+type = "forbidden"
+source_modules = ["luna_assistant"]
+forbidden_modules = ["polars", "duckdb", "boto3", "temporalio", "sklearn", "luna_abilities", "luna_activities", "luna_analysis", "luna_models", "luna_connect", "luna_memory"]
+
+[[tool.importlinter.contracts]]
+name = "The service that holds the data has no way to a model"
+type = "forbidden"
+source_modules = ["luna_abilities"]
+forbidden_modules = ["openai", "anthropic", "httpx", "httpx2", "luna_assistant"]

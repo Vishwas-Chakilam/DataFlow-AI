@@ -1,0 +1,277 @@
+[
+  {
+    "rule": "request-host-used",
+    "where": "infra/docker/nginx.conf",
+    "reason": "The API accepts only hosts on LUNA_ALLOWED_HOSTS and refuses the rest. test_host_header_is_checked covers it."
+  },
+  {
+    "rule": "uv-missing-dependency-cooldown",
+    "where": "pyproject.toml",
+    "reason": "Every version and hash is locked in uv.lock. A cooldown would exclude the ADK release in use; see docs/architecture/decisions.md section 10."
+  },
+  {
+    "rule": "dangerous-subprocess-use-tainted-env-args",
+    "where": "scripts/capture_histories.py",
+    "reason": "Developer tool run by hand. The value is one argument to docker compose, with no shell."
+  },
+  {
+    "rule": "generic-api-key",
+    "where": "apps/api/luna_api/auth.py",
+    "reason": "A cookie helper's function signature, not a key."
+  },
+  {
+    "rule": "B105",
+    "where": "packages/luna_domain/receipts.py",
+    "reason": "The stage status named pass, not a password."
+  },
+  {
+    "rule": "B101",
+    "where": "apps/api/luna_api/auth.py",
+    "reason": "Narrows a type after a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_activities/",
+    "reason": "Narrows a type after a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_agent/planner.py",
+    "reason": "Narrows a type after a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_analysis/common.py",
+    "reason": "Narrows a type after a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_workflows/analysis_run.py",
+    "reason": "Narrows a type after a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B404",
+    "where": "packages/luna_models/export.py",
+    "reason": "Runs the exported model in a separate runtime with an empty environment, a fixed program, an argument list and a timeout."
+  },
+  {
+    "rule": "B603",
+    "where": "packages/luna_models/export.py",
+    "reason": "Runs the exported model in a separate runtime with an empty environment, a fixed program, an argument list and a timeout."
+  },
+  {
+    "rule": "B404",
+    "where": "scripts/",
+    "reason": "Runs a fixed program from an argument list without a shell. No request data reaches it."
+  },
+  {
+    "rule": "B603",
+    "where": "scripts/",
+    "reason": "Runs a fixed program from an argument list without a shell. No request data reaches it."
+  },
+  {
+    "rule": "B607",
+    "where": "scripts/",
+    "reason": "Runs a fixed program from an argument list without a shell. No request data reaches it."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/dataflow_model/",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_agent/guidance.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_analysis/combine.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_analysis/ideas.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_analysis/measure.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_connect/bucket.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_domain/skill_format.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_memory/main.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_platform/accounts.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_platform/memory.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_platform/stores.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B101",
+    "where": "packages/luna_platform/telemetry.py",
+    "reason": "Narrows a type after a check or a query that cannot return nothing. It is not an access check, and Python runs without -O."
+  },
+  {
+    "rule": "B608",
+    "where": "apps/api/luna_api/assistant.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "apps/api/luna_api/memory.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_activities/runs.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_memory/main.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/accounts.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/explorations.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/joins.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/memory.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/sealing.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_platform/triggers.py",
+    "reason": "The inserted parts are constants and column names written in this module. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_analysis/query.py",
+    "reason": "Built only from fixed text and the names c0, c1 and so on that the question compiler gives columns. Every value is a bound parameter."
+  },
+  {
+    "rule": "B608",
+    "where": "packages/luna_connect/databases.py",
+    "reason": "Schema, table and column names must exist in the source's own catalog and are quoted with doubled end marks. Every value is a bound parameter, and the account is read-only."
+  },
+  {
+    "rule": "B506",
+    "where": "packages/luna_domain/safe_yaml.py",
+    "reason": "Both loaders build plain values only: they extend the safe loader."
+  },
+  {
+    "rule": "B403",
+    "where": "packages/luna_models/bundle_scripts/predict.py",
+    "reason": "The download holds a pickle by design. Here it is only written; the script that ships with it checks the recorded checksum first and tells people to open files they trust."
+  },
+  {
+    "rule": "B403",
+    "where": "packages/luna_models/candidates.py",
+    "reason": "The download holds a pickle by design. Here it is only written; the script that ships with it checks the recorded checksum first and tells people to open files they trust."
+  },
+  {
+    "rule": "B403",
+    "where": "packages/luna_models/forecasting.py",
+    "reason": "The download holds a pickle by design. Here it is only written; the script that ships with it checks the recorded checksum first and tells people to open files they trust."
+  },
+  {
+    "rule": "B301",
+    "where": "packages/luna_models/bundle_scripts/predict.py",
+    "reason": "Runs where the person who downloaded the model uses it, after its checksum was compared. The README says to open only trusted files."
+  },
+  {
+    "rule": "B310",
+    "where": "packages/luna_platform/health.py",
+    "reason": "The address comes from this installation's own settings, never from a request."
+  },
+  {
+    "rule": "B310",
+    "where": "scripts/fetch_embedder.py",
+    "reason": "A fixed address from the pinned manifest. Size and SHA-256 are compared before anything is kept."
+  },
+  {
+    "rule": "B105",
+    "where": "scripts/luna.py",
+    "reason": "The names of commands and settings, not passwords."
+  },
+  {
+    "rule": "B105",
+    "where": "apps/api/luna_api/connections.py",
+    "reason": "Compares with an empty text to ask for a missing password."
+  },
+  {
+    "rule": "generic-api-key",
+    "where": "tests/e2e/test_luna.py",
+    "reason": "The names of settings and a placeholder that the test looks for, not a key."
+  },
+  {
+    "rule": "use-defused-xml",
+    "where": "packages/luna_analysis/workbook.py",
+    "reason": "Uses the parser itself with handlers that refuse every document type and entity declaration, so none is ever expanded. test_formats covers it."
+  },
+  {
+    "rule": "avoid-pickle",
+    "where": "packages/luna_models/bundle_scripts/predict.py",
+    "reason": "Runs where the person who downloaded the model uses it, after its checksum was compared. The README says to open only trusted files."
+  },
+  {
+    "rule": "avoid-pickle",
+    "where": "packages/luna_models/candidates.py",
+    "reason": "The download holds a pickle by design. Here it is only written; the script that ships with it checks the recorded checksum first and tells people to open files they trust."
+  },
+  {
+    "rule": "avoid-pickle",
+    "where": "packages/luna_models/forecasting.py",
+    "reason": "The download holds a pickle by design. Here it is only written; the script that ships with it checks the recorded checksum first and tells people to open files they trust."
+  },
+  {
+    "rule": "dynamic-urllib-use-detected",
+    "where": "packages/luna_platform/health.py",
+    "reason": "The address comes from this installation's own settings, never from a request."
+  },
+  {
+    "rule": "dynamic-urllib-use-detected",
+    "where": "scripts/fetch_embedder.py",
+    "reason": "A fixed address from the pinned manifest. Size and SHA-256 are compared before anything is kept."
+  }
+]

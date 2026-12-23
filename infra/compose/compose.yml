@@ -1,0 +1,233 @@
+# Local supervised-demonstration stack. Start it with: python scripts/luna.py up
+# Only the web port is published, and only on loopback. Everything else, including the workers,
+# sits on an internal network with no route to the internet. Three services also have a way out, each to addresses an admin
+# approved: the connector (data stores), the memory service (an outside vector store) and `agent` (the language model).
+name: luna-agent
+
+x-hardening: &hardening
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  networks: [backend]
+
+x-base-env: &base-env
+  LUNA_ENV: local
+  LUNA_AUTH_MODE: local
+  LUNA_DATABASE_URL: postgresql://luna:${LUNA_DB_PASSWORD:?run scripts/luna.py up}@postgres:5432/luna
+  LUNA_S3_ENDPOINT: http://storage:8333
+  LUNA_S3_BUCKET: luna
+  LUNA_S3_ACCESS_KEY: ${LUNA_S3_ACCESS_KEY:?}
+  LUNA_S3_SECRET_KEY: ${LUNA_S3_SECRET_KEY:?}
+  LUNA_TEMPORAL_ADDRESS: temporal:7233
+  LUNA_ALLOWED_HOSTS: localhost,127.0.0.1,api
+  LUNA_FAULT_INJECTION: ${LUNA_FAULT_INJECTION:-0}
+  LUNA_OTEL_METRICS_URL: ${LUNA_OTEL_METRICS_URL:-}
+  LUNA_OTEL_URL: ${LUNA_OTEL_URL:-}
+
+x-luna-env: &luna-env
+  <<: *base-env
+  LUNA_SIGNING_KEY: ${LUNA_SIGNING_KEY:?}
+  LUNA_SCANNER_ADDRESS: scanner:3310
+  LUNA_STORAGE_STATUS_URL: http://storage:8080/status
+  LUNA_TEMPORAL_UI: ${LUNA_TEMPORAL_UI:-on}
+
+# Only the API, which seals passwords and keys, and the two services with a way out, which use them.
+x-connections: &connections
+  LUNA_CONNECTION_KEYS: ${LUNA_CONNECTION_KEYS:?run scripts/luna.py up}
+  LUNA_CONNECTOR_ALLOW: "${LUNA_CONNECTOR_ALLOW-*}"  # the most an admin may approve; empty turns connections and outside memory stores off
+
+x-worker: &worker
+  <<: *hardening
+  image: luna-agent/worker:local
+  tmpfs: ["/tmp:size=1g,mode=1777"]
+  pids_limit: 256
+  stop_grace_period: 20s
+  depends_on: {migrate: {condition: service_completed_successfully}, temporal: {condition: service_healthy}}
+
+services:
+  web:
+    <<: *hardening
+    image: luna-agent/web:local
+    build: {context: ../.., dockerfile: infra/docker/web.Dockerfile}
+    ports: ["127.0.0.1:${LUNA_PORT:-7380}:8080"]
+    networks: [backend, edge]
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 96m
+    depends_on: {api: {condition: service_healthy}}
+    healthcheck: {test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"], interval: 5s, timeout: 3s, retries: 20}
+
+  api:
+    <<: *hardening
+    image: luna-agent/api:local
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: api}
+    environment: {<<: [*luna-env, *connections], LUNA_SEAL_KEY: "${LUNA_SEAL_KEY:?run scripts/luna.py up}"}
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    mem_limit: 384m
+    depends_on: {migrate: {condition: service_completed_successfully}}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  dispatcher:
+    <<: *hardening
+    image: luna-agent/api:local
+    command: ["python", "-m", "luna_api.dispatcher"]
+    healthcheck: {disable: true}  # opens no port; its queue age is on the System page
+    environment: {<<: *luna-env, LUNA_CONNECTOR_ALLOW: "${LUNA_CONNECTOR_ALLOW-*}"}  # to tell a stopped connector from connections turned off
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    mem_limit: 256m
+    depends_on: {migrate: {condition: service_completed_successfully}, temporal: {condition: service_healthy}, api: {condition: service_healthy}}
+
+  # Kept apart from data jobs, so a heavy file cannot stop anyone's orchestration.
+  orchestrator:
+    <<: *worker
+    pull_policy: never
+    environment: {<<: *luna-env, LUNA_WORKER_ROLES: "orchestration,control"}
+    mem_limit: 384m
+
+  worker:
+    <<: *worker
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: worker}  # the orchestrator reuses this image
+    environment: {<<: *luna-env, LUNA_WORKER_ROLES: "ingest,explore", LUNA_PLANNER_MODEL: "${LUNA_PLANNER_MODEL:-}"}
+    mem_limit: 3840m  # four jobs of 768 MB plus their files in /tmp
+    cpus: 4
+
+  # The worker plus PyTorch, for neural networks.
+  trainer:
+    <<: *worker
+    image: luna-agent/trainer:local
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: trainer}
+    environment: {<<: *luna-env, LUNA_WORKER_ROLES: "train"}
+    mem_limit: 1792m
+    cpus: 4
+
+  # Reads customers' databases and buckets. It has a route out, so it gets no signing key.
+  connector:
+    <<: *worker
+    image: luna-agent/connector:local
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: connector}
+    environment: {<<: [*base-env, *connections], LUNA_WORKER_ROLES: "connect"}
+    networks: [backend, egress]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # a database on this computer, once an admin approves it
+    mem_limit: 768m
+
+  # Makes and searches the vectors of Luna's memory. It has a route out, for an outside vector store
+  # that an admin has agreed to, so it gets neither the signing key nor the file storage.
+  memory:
+    <<: *worker
+    pull_policy: never
+    command: ["python", "-m", "luna_memory.main"]
+    environment: {<<: [*base-env, *connections], LUNA_WORKER_ROLES: "memory", LUNA_S3_ACCESS_KEY: "", LUNA_S3_SECRET_KEY: ""}
+    networks: [backend, egress]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # a Qdrant on this computer, once an admin approves it
+    tmpfs: ["/tmp:size=16m,mode=1777"]
+    mem_limit: 320m
+    cpus: 1
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  # Talks with the language model. It has a way out, and no way to the files.
+  agent:
+    <<: *hardening
+    image: luna-agent/agent:local
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: agent}
+    networks: [backend, model]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # a model on this computer, once an admin approves it
+    environment:
+      LUNA_ENV: local
+      LUNA_AUTH_MODE: local
+      LUNA_OTEL_URL: ${LUNA_OTEL_URL:-}
+      LUNA_DATABASE_URL: postgresql://luna:${LUNA_DB_PASSWORD:?}@postgres:5432/luna
+      LUNA_SEAL_KEY: ${LUNA_SEAL_KEY:?run scripts/luna.py up}
+      LUNA_TEMPORAL_ADDRESS: temporal:7233  # never called; its name is refused as a model address
+      LUNA_S3_ENDPOINT: http://storage:8333  # the same
+      LUNA_S3_BUCKET: not-given-to-this-service
+      LUNA_S3_ACCESS_KEY: not-given-to-this-service
+      LUNA_S3_SECRET_KEY: not-given-to-this-service
+      LUNA_SIGNING_KEY: not-given-to-this-service-and-signs-nothing
+    tmpfs: ["/tmp:size=32m,mode=1777"]
+    pids_limit: 128
+    mem_limit: 512m
+    stop_grace_period: 15s
+    depends_on: {migrate: {condition: service_completed_successfully}}
+
+  # Carries out what Luna asks for, with the rights of the person who asked. It cannot reach the model.
+  tools:
+    <<: *worker
+    pull_policy: never
+    command: ["python", "-m", "luna_abilities.service"]
+    environment: *luna-env
+    mem_limit: 1536m  # up to three questions at once, each in its own process
+    cpus: 2
+
+  migrate:
+    <<: *hardening
+    image: luna-agent/api:local
+    command: ["python", "-m", "luna_platform.migrate", "/app/db/migrations"]
+    healthcheck: {disable: true}
+    environment: *luna-env
+    restart: "no"
+    depends_on: {postgres: {condition: service_healthy}, storage: {condition: service_healthy}, api-image: {condition: service_completed_successfully}}
+
+  # Builds the shared API image once, before the services that reuse it.
+  api-image:
+    image: luna-agent/api:local
+    build: {context: ../.., dockerfile: infra/docker/python.Dockerfile, target: api}
+    command: ["true"]
+    restart: "no"
+    network_mode: none
+
+  postgres:
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    restart: unless-stopped
+    networks: [backend]
+    environment: {POSTGRES_USER: luna, POSTGRES_DB: luna, POSTGRES_PASSWORD: "${LUNA_DB_PASSWORD:?}"}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U luna -d luna"], interval: 3s, timeout: 3s, retries: 30}
+
+  storage:
+    image: chrislusf/seaweedfs:latest@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    restart: unless-stopped
+    networks: [backend]
+    command: ["server", "-dir=/data", "-ip.bind=0.0.0.0", "-s3", "-s3.port=8333", "-volume.max=20", "-master.volumeSizeLimitMB=512"]
+    environment: {AWS_ACCESS_KEY_ID: "${LUNA_S3_ACCESS_KEY:?}", AWS_SECRET_ACCESS_KEY: "${LUNA_S3_SECRET_KEY:?}"}
+    volumes: ["storage:/data"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    healthcheck: {test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8333/healthz >/dev/null 2>&1 || nc -z 127.0.0.1 8333"], interval: 3s, timeout: 3s, retries: 40}
+
+  temporal:
+    image: temporalio/temporal:latest@sha256:6a61f3ebaed5f315cec908d140fc2837d2f81ff8bacd006cbbcb9ad7285ed1fa
+    restart: unless-stopped
+    networks: [backend]
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--db-filename", "/data/temporal.db", "--log-level", "error", "--ui-public-path", "/temporal", "--ui-disable-news-fetch"]
+    volumes: ["temporal:/data"]
+    user: "0"
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    healthcheck: {test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"], interval: 3s, timeout: 5s, retries: 40}
+
+  scanner:
+    image: clamav/clamav:stable@sha256:46eb6eaa5c37f92e472b9347090a5bb09f6d2ed57a0fce36af0843ddea98eddd
+    restart: unless-stopped
+    networks: [backend]
+    # Signatures ship in the image. Updating them needs egress, which this stack does not have.
+    environment: {CLAMAV_NO_FRESHCLAMD: "true", CLAMD_CONF_StreamMaxLength: "110M", CLAMD_CONF_MaxFileSize: "110M", CLAMD_CONF_MaxScanSize: "150M", CLAMD_CONF_ConcurrentDatabaseReload: "no"}
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    healthcheck: {test: ["CMD-SHELL", "clamdcheck.sh"], interval: 10s, timeout: 10s, retries: 30, start_period: 60s}
+
+networks:
+  backend: {internal: true}
+  edge: {}
+  egress: {}
+  model: {}
+
+volumes:
+  postgres: {}
+  storage: {}
+  temporal: {}

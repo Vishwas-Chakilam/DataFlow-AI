@@ -1,0 +1,7 @@
+.run-rows > li { align-items: flex-start; }
+.run-end { display: grid; justify-items: end; gap: 2px; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
+.run-more { margin-top: 18px; }
+@media (max-width: 560px) {
+  .run-rows > li { flex-direction: column; gap: 6px; }
+  .run-end { display: flex; gap: 12px; }
+}
