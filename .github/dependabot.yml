@@ -10,9 +10,13 @@ updates:
     schedule: {interval: monthly}
     cooldown: {default-days: 7}  # a harmful release is usually found within days
     groups: {python: {patterns: ["*"], update-types: [minor, patch]}}
-    ignore: [{dependency-name: google-adk}]  # pinned on purpose, see docs/architecture/decisions.md
+    ignore:
+      - {dependency-name: google-adk}  # pinned on purpose, see docs/architecture/decisions.md
+      - {dependency-name: "*", update-types: ["version-update:semver-major"]}  # a person decides on these
   - package-ecosystem: npm
     directory: /apps/web
     schedule: {interval: monthly}
     cooldown: {default-days: 7}  # a harmful release is usually found within days
     groups: {web: {patterns: ["*"], update-types: [minor, patch]}}
+    ignore:
+      - {dependency-name: "*", update-types: ["version-update:semver-major"]}

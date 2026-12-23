@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           - {name: Browser journey and results, journey: true, suites: accounts insights joins formats}
-          - {name: Security and recovery, suites: security acceptance recovery}
+          - {name: Security and recovery, suites: security acceptance recovery, backup: true}
           - {name: "Connections, memory and Luna", suites: connections memory_skills luna}
           - {name: Single sign-on, suites: oidc}
     env:
@@ -58,6 +58,13 @@ jobs:
             echo "::group::$suite"; bash .github/run.sh uv run --no-sync pytest -q -rs --tb=short "tests/e2e/test_$suite.py" || { failed=1; echo "::error::$suite failed"; }; echo "::endgroup::"
           done
           exit $failed
+      - name: Back up, then restore into an empty stack
+        if: matrix.backup
+        run: |
+          python3 scripts/backup.py create "$RUNNER_TEMP/backup"
+          python3 scripts/luna.py down
+          LUNA_PROJECT=dataflow-restored bash .github/run.sh python3 scripts/backup.py restore "$RUNNER_TEMP/backup"
+          curl -fsS "$LUNA_URL/api/v1/health"
       - name: State and logs of the services
         if: failure() && matrix.suites != 'oidc'
         run: |

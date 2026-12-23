@@ -132,7 +132,9 @@ def test_unexpected_archive_members_are_refused(tmp_path, name):
 
 def test_bundle_checks_itself_in_a_clean_environment(unpacked, clean_python):
     done = score(clean_python, unpacked, "--check")
-    assert (done.returncode, done.stderr) == (0, ""), done.stderr
+    # onnxruntime writes a note about the graphics hardware of some machines
+    said = [line for line in done.stderr.splitlines() if "[W:onnxruntime" not in line]
+    assert (done.returncode, said) == (0, []), done.stderr
     assert "Check passed: 7 rows" in done.stdout
     expected = unpacked / "expected_output.csv"
     original = expected.read_text()

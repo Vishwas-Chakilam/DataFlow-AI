@@ -17,6 +17,7 @@ import os
 import secrets
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +25,7 @@ COMPOSE = ROOT / "infra/compose/compose.yml"
 ENV = ROOT / "infra/compose/.env"
 PROJECT = os.environ.get("LUNA_PROJECT", "luna-agent")
 ADDRESS = f"http://localhost:{os.environ.get('LUNA_PORT', '7380')}"
+CHECKED = {"web", "api", "scanner", "postgres", "storage", "temporal"}  # the services with a health check in compose.yml
 ACCOUNTS = {"link": "setup-link", "organization": "new-organization", "password": "reset"}
 
 
@@ -46,6 +48,25 @@ def compose(*args: str) -> int:
     return subprocess.call(["docker", "compose", "-p", PROJECT, "--env-file", str(ENV), "-f", str(COMPOSE), *args])
 
 
+def start(*names: str) -> int:
+    """Start services and return once they work. Some versions of Compose refuse to wait for a service without a health check, so those are watched here."""
+    checked = [n for n in names if n in CHECKED]
+    code = compose("up", "--detach", *names)
+    if checked and not code:
+        code = compose("up", "--detach", "--wait", "--wait-timeout", "300", *checked)
+    missing, deadline = set(names), time.time() + 60
+    while not code and time.time() < deadline:
+        before = missing
+        done = subprocess.run(["docker", "compose", "-p", PROJECT, "--env-file", str(ENV), "-f", str(COMPOSE), "ps", "--services", "--status", "running"], stdout=subprocess.PIPE, text=True)
+        missing = set(names) - set(done.stdout.split())
+        if not missing and not before:  # seen twice, so it is not one that starts and stops again and again
+            return 0
+        time.sleep(3)
+    if not code:
+        print(f"Not running: {', '.join(sorted(missing)) or 'a service that keeps stopping'}. See: python scripts/luna.py logs", file=sys.stderr)
+    return code or 1
+
+
 def one_time_link(command: str, *rest: str) -> int:
     """Ask the running server for a one-time link. It is printed here only, and never logged."""
     done = subprocess.run(["docker", "compose", "-p", PROJECT, "--env-file", str(ENV), "-f", str(COMPOSE), "exec", "-T", "api",
@@ -66,7 +87,7 @@ def main() -> int:
         return 2
     ensure_env()
     if command == "up":
-        code = compose("up", "--detach", "--build", *rest) or compose("up", "--detach", "--wait", "--wait-timeout", "300", "web", "orchestrator", "worker", "trainer", "connector", "memory", "dispatcher", "scanner", "agent", "tools")
+        code = compose("up", "--detach", "--build", *rest) or start("web", "api", "orchestrator", "worker", "trainer", "connector", "memory", "dispatcher", "scanner", "agent", "tools")
         if code == 0:
             print(f"\nDataFlowAI is ready: {ADDRESS}")
             return one_time_link("link")

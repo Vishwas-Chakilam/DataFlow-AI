@@ -20,7 +20,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from luna import COMPOSE, ENV, PROJECT  # noqa: E402
+from luna import COMPOSE, ENV, PROJECT, start  # noqa: E402
 
 BASE = ["docker", "compose", "-p", PROJECT, "--env-file", str(ENV), "-f", str(COMPOSE)]
 # Everything else in the Compose file counts as a writer, so a new service is stopped and started without being named here.
@@ -101,7 +101,8 @@ def restore(folder: Path, deletions: Path | None) -> None:
     compose("run", "--rm", "--no-deps", "-T", "migrate")
     compose("run", "--rm", "--no-deps", "-T", "dispatcher", "python", "-m", "luna_platform.deletions", "reapply", input=deletions.read_bytes() if deletions else b"[]")
     wanted = os.environ.get("LUNA_RESTORE_SERVICES", "").split() or sorted(services() - ONE_SHOT)
-    compose("up", "-d", "--wait", "--wait-timeout", "300", *wanted)
+    if start(*wanted):
+        sys.exit("The data is restored, but not every service is running.")
     print(f"Restored and healthy in {time.time() - started:.0f}s. Everybody has to sign in again.")
     if not deletions:
         print("No list of deletions was given. Deleted data, accounts that were turned off, and earlier roles and passwords are as they were in the backup.")
