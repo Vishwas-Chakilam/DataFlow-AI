@@ -1,14 +1,19 @@
 # DataFlowAI
 
+[![CI](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/ci.yml)
+[![Full app](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/full-app.yml/badge.svg?branch=main)](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/full-app.yml)
+[![Security](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/Vishwas-Chakilam/DataFlow-AI/actions/workflows/security.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Turn a messy table into answers you can check, and a prediction model you can take away.**
 
-You upload a file or connect a database. DataFlowAI checks it, plans the analysis, cleans the data, finds the patterns and, if you ask for predictions, trains and tests models. Every figure comes with the evidence behind it. The assistant that plans the work and answers questions is called **Luna**. Everything runs on your own servers.
+You upload a file or connect a database. DataFlowAI checks it, plans the analysis, cleans the data, finds the patterns and, if you ask for predictions, trains and tests models. Every figure comes with the evidence behind it. The assistant that plans the work and answers questions is called **Luna**. Everything runs on your own servers, and everything is open source.
 
 ![A tour of DataFlowAI: from sign-up and upload to findings, a tested model and a dashboard](docs/images/tour.gif)
 
 *Recorded in the running product with the sample invoices from this repository. The companies in them are invented.*
 
-**Contents:** [What you get](#what-you-get) · [Start in three steps](#start-in-three-steps) · [Your first analysis](#your-first-analysis) · [Architecture](#architecture) · [How a run works](#how-a-run-works) · [How the agent is built](#how-the-agent-is-built) · [How memory works](#how-memory-works) · [Organization artifacts](#organization-artifacts) · [Models](#models) · [Security and privacy](#security-and-privacy) · [Observability](#observability) · [Test results and limits](#test-results-and-limits) · [For developers](#for-developers)
+**Contents:** [What you get](#what-you-get) · [Start in three steps](#start-in-three-steps) · [Your first analysis](#your-first-analysis) · [Architecture](#architecture) · [How a run works](#how-a-run-works) · [How the agent is built](#how-the-agent-is-built) · [How memory works](#how-memory-works) · [Organization artifacts](#organization-artifacts) · [Models](#models) · [Security and privacy](#security-and-privacy) · [Observability](#observability) · [Test results and limits](#test-results-and-limits) · [For developers](#for-developers) · [Contribute](#contribute)
 
 ## What you get
 
@@ -21,6 +26,7 @@ You upload a file or connect a database. DataFlowAI checks it, plans the analysi
 | **Dashboards** | Charts that are worked out again when new data arrives |
 | **Automatic runs** | On a schedule, when data arrives, or when another system calls |
 | **An assistant with a memory** | Luna answers questions about your data and remembers what it learned from earlier files |
+| **Open source** | MIT license. Read it, change it, run it where you like |
 | **Control** | Five roles, an audit log, reviews by a person, and a page that shows the state of every part |
 
 <table>
@@ -422,6 +428,14 @@ The end-to-end stack stays up afterwards. Remove it and its data with `LUNA_PROJ
 
 This is a private repository. The product reports no usage to anyone. It contacts an outside server only after an admin has connected a data source, a memory store or a language model, or after whoever runs it has set up an identity provider, a planning model or a collector for traces and metrics.
 
+The same checks run on GitHub for every change:
+
+| Workflow | What it does |
+|---|---|
+| [CI](.github/workflows/ci.yml) | Lint, contracts, Python and web tests, tests on a real database, connections against seven real servers |
+| [Security](.github/workflows/security.yml) | Static analysis, secrets, dependencies and configuration, plus CodeQL. Also every Monday |
+| [Full app](.github/workflows/full-app.yml) | Builds all images, starts the app and uses it in a browser, through the API, and while parts are killed. Also every Monday |
+
 ### Documentation
 
 | For | Read |
@@ -429,6 +443,16 @@ This is a private repository. The product reports no usage to anyone. It contact
 | Analysts | [Walkthrough](docs/customer/walkthrough.md) · [Memory, skills and plugins](docs/customer/memory-skills-plugins.md) |
 | Whoever runs it | [Operator guide](docs/operator/runbook.md) · [Sign-in](docs/operator/sign-in.md) · [Connections](docs/operator/connections.md) |
 | Architects and security | [Decisions](docs/architecture/decisions.md) · [Verification record](docs/verification.md) |
+
+## Contribute
+
+Issues, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the set-up and the rules the code follows. Good places to begin:
+
+- **Try a language model** with Ask Luna and report what works. Nobody has done this with the current version yet.
+- **Measure** large files or many users.
+- **Add a skill or a plugin** for your field. They are plain text files; see [the guide](docs/customer/memory-skills-plugins.md).
+
+Please report security problems [privately](SECURITY.md).
 
 ## License
 

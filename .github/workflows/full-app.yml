@@ -1,0 +1,65 @@
+name: Full app
+
+# Builds every image, starts the app the way the README says and uses it: in a browser, through the API and while parts are killed.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "packages/**", "db/**", "infra/**", "scripts/**", "tests/e2e/**", pyproject.toml, uv.lock, .github/workflows/full-app.yml]
+  schedule:
+    - cron: "43 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: Browser journey and results, journey: true, suites: accounts insights joins formats}
+          - {name: Security and recovery, suites: security acceptance recovery}
+          - {name: "Connections, memory and Luna", suites: connections memory_skills luna}
+          - {name: Single sign-on, suites: oidc}
+    env:
+      PYTHONPATH: packages
+      LUNA_PROJECT: dataflow-test
+      LUNA_PORT: "7390"
+      LUNA_URL: http://127.0.0.1:7390
+      LUNA_FAULT_INJECTION: "1"
+    steps:
+      - name: Make room for the images
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL && df -h /
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: true}
+      - run: uv sync --frozen && uv run --no-sync python tests/fixtures/generate.py
+      - name: Build and start
+        if: matrix.suites != 'oidc' # that test starts a stack of its own on the same port
+        run: python3 scripts/luna.py up
+      - name: Use it in a browser
+        if: matrix.journey
+        run: |
+          npm ci --prefix apps/web
+          node apps/web/e2e/journey.mjs
+      - name: End-to-end tests
+        run: |
+          failed=0
+          for suite in ${{ matrix.suites }}; do
+            echo "::group::$suite"; uv run --no-sync pytest -q -rs --tb=short "tests/e2e/test_$suite.py" || { failed=1; echo "::error::$suite failed"; }; echo "::endgroup::"
+          done
+          exit $failed
+      - name: State and logs of the services
+        if: failure() && matrix.suites != 'oidc'
+        run: |
+          docker compose -p "$LUNA_PROJECT" --env-file infra/compose/.env -f infra/compose/compose.yml ps
+          docker compose -p "$LUNA_PROJECT" --env-file infra/compose/.env -f infra/compose/compose.yml logs --tail 40

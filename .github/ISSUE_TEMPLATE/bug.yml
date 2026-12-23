@@ -1,0 +1,25 @@
+name: Something does not work
+description: Report a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please use made-up data. For a security problem, use **Security → Report a vulnerability** instead."
+  - type: textarea
+    id: happened
+    attributes: {label: "What happened, and what did you expect?"}
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: Steps to repeat it, placeholder: "1. Upload …\n2. Choose …"}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Commit or date of your copy, description: "The output of: git rev-parse --short HEAD"}
+    validations: {required: true}
+  - type: input
+    id: system
+    attributes: {label: Operating system and Docker version}
+  - type: textarea
+    id: logs
+    attributes: {label: "Messages or logs", description: "For example from: python scripts/luna.py logs worker. Remove anything private.", render: text}

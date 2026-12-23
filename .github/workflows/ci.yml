@@ -1,0 +1,142 @@
+name: CI
+
+# Everything a change must pass before it is merged. The full app is tested in full-app.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONPATH: packages
+
+jobs:
+  lint:
+    name: Lint and contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: true}
+      - run: uv sync --frozen
+      - run: uv run --no-sync ruff check .
+      - name: Import boundaries
+        run: uv run --no-sync lint-imports
+      - name: The API description is current
+        run: uv run --no-sync python scripts/export_openapi.py --check
+
+  python:
+    name: Python, ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: platform and workflows
+            tests: tests/unit tests/replay --ignore=tests/unit/agent --ignore=tests/unit/assistant --ignore=tests/unit/analysis --ignore=tests/unit/models
+          - name: agent and conversations
+            tests: tests/unit/agent tests/unit/assistant
+          - name: analysis
+            tests: tests/unit/analysis
+          - name: model training
+            tests: tests/unit/models --ignore=tests/unit/models/test_models_export.py --ignore=tests/unit/models/test_models_goals.py
+          - name: model goals
+            tests: tests/unit/models/test_models_goals.py
+          - name: model downloads
+            tests: tests/unit/models/test_models_export.py
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: true}
+      - run: uv sync --frozen
+      - name: Fetch the sentence model that memory uses
+        if: matrix.name == 'platform and workflows'
+        run: |
+          uv run --no-sync python scripts/fetch_embedder.py "$RUNNER_TEMP/embedder"
+          echo "LUNA_EMBEDDER_DIR=$RUNNER_TEMP/embedder" >> "$GITHUB_ENV"
+      - run: uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
+
+  web:
+    name: Web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run: {working-directory: apps/web}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 24, cache: npm, cache-dependency-path: apps/web/package-lock.json}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: The API types are current
+        run: npm run gen && git diff --exit-code src/api/schema.d.ts
+
+  database:
+    name: Database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tests: [tests/database, tests/conversation]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_USER: luna, POSTGRES_PASSWORD: test}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U luna" --health-interval 5s --health-retries 12
+    env:
+      LUNA_TEST_DATABASE_URL: postgresql://luna:test@127.0.0.1:5432/luna
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: true}
+      - run: uv sync --frozen
+      - run: uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
+
+  connections:
+    name: Connections on real servers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: {enable-cache: true}
+      - run: uv sync --frozen
+      - name: Start PostgreSQL, MySQL, MariaDB, MongoDB, storage, Temporal and a web server
+        run: |
+          uv run --no-sync python tests/integration/servers.py up postgres storage temporal mysql mariadb mongodb web
+          for port in 15432 18333 17533 13306 13307 17017 18443; do timeout 120 bash -c "until (echo > /dev/tcp/127.0.0.1/$port) 2>/dev/null; do sleep 1; done"; done
+          sleep 20  # the databases restart once while they set themselves up
+      - run: uv run --no-sync pytest -q -rs --tb=short tests/integration
+      - name: Server logs
+        if: failure()
+        run: for name in postgres storage temporal mysql mariadb mongodb web; do echo "== $name"; docker logs --tail 30 "dfconnect-$name" 2>&1; done
+
+  passed:
+    name: All checks passed
+    if: always()
+    needs: [lint, python, web, database, connections]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job above succeeded
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
+        run: test "$FAILED" = false
