@@ -65,7 +65,7 @@ jobs:
         run: |
           uv run --no-sync python scripts/fetch_embedder.py "$RUNNER_TEMP/embedder"
           echo "LUNA_EMBEDDER_DIR=$RUNNER_TEMP/embedder" >> "$GITHUB_ENV"
-      - run: uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
+      - run: bash .github/run.sh uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
 
   web:
     name: Web
@@ -107,7 +107,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: {enable-cache: true}
       - run: uv sync --frozen
-      - run: uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
+      - run: bash .github/run.sh uv run --no-sync pytest -q -rs --tb=short ${{ matrix.tests }}
 
   connections:
     name: Connections on real servers
@@ -124,7 +124,7 @@ jobs:
           uv run --no-sync python tests/integration/servers.py up postgres storage temporal mysql mariadb mongodb web
           for port in 15432 18333 17533 13306 13307 17017 18443; do timeout 120 bash -c "until (echo > /dev/tcp/127.0.0.1/$port) 2>/dev/null; do sleep 1; done"; done
           sleep 20  # the databases restart once while they set themselves up
-      - run: uv run --no-sync pytest -q -rs --tb=short tests/integration
+      - run: bash .github/run.sh uv run --no-sync pytest -q -rs --tb=short tests/integration
       - name: Server logs
         if: failure()
         run: for name in postgres storage temporal mysql mariadb mongodb web; do echo "== $name"; docker logs --tail 30 "dfconnect-$name" 2>&1; done

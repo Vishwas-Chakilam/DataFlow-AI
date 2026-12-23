@@ -237,7 +237,7 @@ def test_adding_a_store_needs_the_statement_and_never_shows_the_key(world, clien
     assert admin.call("POST", "/memory/stores", body | {"agreed": "ok"}, 422)["details"]["fields"][0]["field"] == "agreed"
     assert admin.call("POST", "/memory/stores", body | {"url": "http://other:6333"}, 422)["details"]["fields"][0]["field"] == "agreed"
     for url in ("http://localhost:6333", "http://169.254.169.254", "http://postgres:5432", "http://127.0.0.1:1"):
-        admin.call("POST", "/memory/stores/statement", QDRANT | {"url": url}, 403)
+        admin.call("POST", "/memory/stores/statement", QDRANT | {"url": url}, 422)
     admin.call("POST", "/memory/stores/statement", {"kind": "pinecone", "url": "https://example.test"}, 422)
     (view,) = admin.call("POST", "/memory/stores", body, 202)
     assert view["status"] == "indexing" and view["has_key"] and view["statement"] == said["statement"] == stores.statement("qdrant", "10.0.0.9")

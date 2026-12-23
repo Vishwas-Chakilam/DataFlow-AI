@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 from agent_fakes import OBSERVE, STAGES, ScriptedModel, flag, hosted, observe, plan_args
 
+from fixtures.generate import generate
 from luna_agent import rules_model as rm
 from luna_agent import skill_tools
 from luna_agent.demo import sample_observation
@@ -34,6 +35,15 @@ each_skill = pytest.mark.parametrize("name", SKILLS)
 _FACTS = set(PlannerObservation.model_fields) | set(ColumnFact.model_fields)
 _GROUPS = {"policy": set(Policy.model_fields), "budget": set(Budget.model_fields)}
 _ERROR_CODE = re.compile(r"\b[A-Z]{3,}(?:_[A-Z]+)+\b")
+
+
+@pytest.fixture(scope="module")
+def fixture_headers(tmp_path_factory) -> list[str]:
+    folder = tmp_path_factory.mktemp("fixtures")
+    generate(folder)
+    files = list(folder.glob("*.csv"))
+    assert files
+    return sorted({h for f in files for h in next(csv.reader(f.open(encoding="utf-8")))} | {"customer", "amount", "region"})
 
 
 def unknown_names(text: str) -> list[str]:
@@ -189,11 +199,11 @@ async def test_local_plans_do_not_depend_on_skill_text(monkeypatch):
     assert after.steps != before.steps
 
 
-async def test_a_hosted_model_reads_skills_through_the_same_tool(use_model):
+async def test_a_hosted_model_reads_skills_through_the_same_tool(use_model, fixture_headers):
     submit = ("submit_plan", plan_args(hosted()))
     loads = [("load_skill", {"skill_name": n}) for n in rm.relevant_skills(hosted())]
     model = use_model(ScriptedModel(script=[OBSERVE, loads, STAGES, submit]))
-    names = frozenset(c for c in _fixture_headers() if c != "event_id")
+    names = frozenset(c for c in fixture_headers if c != "event_id")
     out = await propose_plan(hosted(), HOSTED, names)
     assert out.fallback_reason is None
     assert [s.tool for s in out.steps] == ["observe_dataset", *["load_skill"] * 3, "list_stages", "submit_plan"]
@@ -228,14 +238,9 @@ async def test_a_skill_cannot_get_a_bad_plan_accepted(use_model):
 # --- data safety -----------------------------------------------------------------------------
 
 
-def _fixture_headers() -> list[str]:
-    files = (Path(__file__).parents[2] / "fixtures" / "generated").glob("*.csv")
-    return sorted({h for f in files for h in next(csv.reader(f.open(encoding="utf-8")))} | {"customer", "amount", "region"})
-
-
-def test_skill_text_does_not_weaken_the_name_check():
+def test_skill_text_does_not_weaken_the_name_check(fixture_headers):
     # Terms in our fixed text are exempt from the egress check, so skills must avoid business words.
-    exempt = [h for h in _fixture_headers() if not find_forbidden({"leak": h}, frozenset({h}))]
+    exempt = [h for h in fixture_headers if not find_forbidden({"leak": h}, frozenset({h}))]
     assert exempt == ["event_id"]
 
 
