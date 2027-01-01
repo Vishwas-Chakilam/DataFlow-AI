@@ -27,7 +27,7 @@ worker = [
   "onnxruntime>=1.32,<2",
   "duckdb>=1.4,<3",
   "backports.zstd>=1.9,<2",
-  "python-calamine>=0.10,<0.11",
+  "python-calamine>=0.10,<0.12",
   "pyorc>=0.12,<0.13",
 ]
 # Only the trainer image installs this. Networks are trained with PyTorch and shipped as plain arrays.
